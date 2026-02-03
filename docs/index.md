@@ -10,16 +10,14 @@ by transforming older api payloads before they reach your view.
 ## The Problem
 
 You've built an API. Users depend on it. Then you need to make a breaking change:
+restructuring what fields are where in the schema, changing the type of a field, ... .
 
-* restructuring what fields are where in the schema.
-* changing the type of a field, e.g., from a string to a list of strings.
-
-Traditionally, you have a few (usually painful) options:
+Traditionally, you have a few (usually painful) options at this point:
 
 1. Run multiple versions of your application, putting the "old" version in a deprecation track.
 1. Make multiple NinjaAPI and/or router instances for each version, resulting in multiple views to maintain.
 
-## The Solution
+## The Solution: Api migrations!
 
 Stripe already has a [great solution](https://stripe.com/blog/api-versioning) to this problem:
 
@@ -33,14 +31,12 @@ Stripe already has a [great solution](https://stripe.com/blog/api-versioning) to
 Django Ninja Crane provides an easy-to-use implementation of this api versioning methodology, for Django apps using
 django-ninja.
 
-It does this through:
+It does this through automatic generation of migration files, tracking and describing *what* changed in your schemas
+since your last version.
+You only need to fill in the blanks: writing transformers describing *how* to "upgrade"/"downgrade" payloads/responses
+between api versions.
 
-- **Auto-generated Migration files** track schema changes over time (like Django's database migrations)
-- **Automatic transformation** of requests and responses (payloads, path parameters) between versions
-- **Versioned OpenAPI docs** with a version selector in Swagger UI
-- **Flexible version detection**: built-in through request headers, with the ability to plug-in your own logic.
-
-### In brief
+### Versioning step by step
 
 Making a new version in django ninja crane consists of the following steps:
 
@@ -82,7 +78,7 @@ V1 --> Client : response
 
 ## Status
 
-django-ninja-crane is at early stages. The core functionality is complete and tested:
+django-ninja-crane is at early stages. This means there is a core, useable package available
 
 - API state extraction and delta detection
 - Migration file generation
@@ -93,3 +89,6 @@ django-ninja-crane is at early stages. The core functionality is complete and te
 The public "API" (migration file syntax, middleware extension points, ninjaapi wrappng) _should_ remain stable,
 but internals like _how_ migration files are generated are still subject to change as the project evolves in supported
 features.
+
+Next versions will focus on extending the scope of supported features: Covering discriminated unions,
+migrating auth, an interactive experience creating the migration file.

@@ -1,6 +1,8 @@
 # Quickstart
 
-This guide walks you through setting up API versioning in an existing Django Ninja project. By the end, you'll have a versioned API that serves different schema versions to different clients.
+This guide walks you through setting up API versioning in an existing Django Ninja project.
+It does this by example, showing how to install crane, and create migrations in a fictional "persons" api.
+By the end, you'll have a versioned API that serves different schema versions to different clients.
 
 ## Prerequisites
 
@@ -17,7 +19,7 @@ pip install django-ninja-crane
 
 ## Configure Django
 
-Add the middleware to your `settings.py`:
+Add the middleware and app to your `settings.py`:
 
 ```python
 MIDDLEWARE = [
@@ -52,7 +54,9 @@ urlpatterns = [
 ]
 ```
 
-The `api_label` identifies this API within your app (you might have multiple APIs). The `app_label` is your Django app name—if omitted, it's auto-detected.
+The `api_label` identifies this API within your app (you might have multiple APIs). 
+If not sure, you can just fill in`default`.
+The `app_label` is your Django app name—if omitted, it's auto-detected.
 
 ## Create Your First Migration
 
@@ -62,17 +66,35 @@ With your API defined, create the initial migration to capture the current schem
 python manage.py makeapimigrations --label default --app myapp --name "Initial API"
 ```
 
-This creates a migration file at `myapp/api_migrations/default/m_0001_initial_api.py` capturing your current API state as version "1".
+This creates a migration file at `myapp/api_migrations/default/m_0001_initial_api.py` capturing your current API state
+as version "1". The _version_ is what's shown to your users, the migration _name_ is for you/other devs 
+to understand how the API changed, in this case "Initial API" describes it well enough.
 
 ## Make a Schema Change
 
-Now let's evolve the API. Say you want to change `email: str` to `emails: list[str]`:
+Now let's evolve the API. Say you have a schema, `PersonOut`, used in response bodies.
+You want to change `email: str` to `emails: list[str]`.
+
+```python
+class PersonOut(Schema):
+    name: str
+    email: str
+
+
+@router.get("/{person_id}", response=PersonOut)
+def get_person(request, person_id: int) -> PersonOut:
+    person = Person.objects.get(id=person_id)
+    return PersonOut(name=person.name, email=person.email)
+```
+
+With ninja crane, you can begin by applying the change to your schema code:
 
 ```python
 # Before
 class PersonOut(Schema):
     name: str
     email: str
+
 
 # After
 class PersonOut(Schema):
@@ -82,7 +104,7 @@ class PersonOut(Schema):
 
 ## Generate a Migration
 
-Detect and record the change:
+After this, let Detect and record the change:
 
 ```bash
 python manage.py makeapimigrations --label default --app myapp --name "Change email to emails list"
@@ -107,9 +129,11 @@ def downgrade_person_out(data: dict) -> dict:
     """2 -> 1: Transform response for v1 clients."""
     raise NotImplementedError
 
+
 def upgrade_person_out(data: dict) -> dict:
     """1 -> 2: Transform request from v1 clients."""
     raise NotImplementedError
+
 
 data_migrations = DataMigrationSet(
     schema_downgrades=[
@@ -129,6 +153,7 @@ def downgrade_person_out(data: dict) -> dict:
     emails = data.pop("emails", [])
     data["email"] = emails[0] if emails else ""
     return data
+
 
 def upgrade_person_out(data: dict) -> dict:
     """1 -> 2: Transform request from v1 clients."""
@@ -153,7 +178,8 @@ curl -H "X-API-Version: 1" http://localhost:8000/api/persons/1
 
 ## Browse Versioned Docs
 
-Visit your API's docs page (e.g., `/api/docs`) to see the Swagger UI with a version selector dropdown. Each version shows the schema as it appeared at that point in time.
+Visit your API's docs page (e.g., `/api/docs`) to see the Swagger UI with a version selector dropdown. Each version
+shows the schema as it appeared at that point in time.
 
 ## What's Next?
 

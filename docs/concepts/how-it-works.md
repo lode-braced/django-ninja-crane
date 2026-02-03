@@ -41,7 +41,7 @@ Middleware -> Client: Response (v1 format)
 
 ### Step by Step
 
-1. **Version extraction** — The middleware reads `X-API-Version` header or `api_version` query param
+1. **Version extraction** — The middleware reads the `X-API-Version` header
 2. **Upgrade loop** — For each migration between extracted version and latest, apply upgrade transformers (path
    rewrites, request body transforms)
 3. **Endpoint execution** — Your code runs with the latest format, unaware of versioning

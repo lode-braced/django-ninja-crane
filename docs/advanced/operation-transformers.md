@@ -116,28 +116,29 @@ The path should match the **current** API path (after any path rewrites).
 
 ## Combining with Schema Transformers
 
-Operation transformers run **before** schema transformers for requests, and **after** for responses:
+Operation transformers take precedence for a given migration. If an operation transformer is defined for an endpoint
+in a migration, **schema transformers from that same migration are skipped** for that request/response.
 
-**Request flow:**
+**Request flow (per migration):**
 ```
 v1 request
     → OperationUpgrade (if defined)
-    → SchemaUpgrade (for each schema in body)
+    → SchemaUpgrade (only if no OperationUpgrade in this migration)
     → endpoint
 ```
 
-**Response flow:**
+**Response flow (per migration):**
 ```
 endpoint
-    → SchemaDowngrade (for each schema in response)
     → OperationDowngrade (if defined)
+    → SchemaDowngrade (only if no OperationDowngrade in this migration)
     → v1 response
 ```
 
 This means:
 
-- `OperationUpgrade` sees the **old** format, schema transformers see the result
-- `SchemaDowngrade` runs first, `OperationDowngrade` sees the already-transformed data
+- `OperationUpgrade` sees the **old** format and can fully control the transformation for that migration
+- `OperationDowngrade` sees the **new** format and can fully control the transformation for that migration
 
 ## Async Transformers
 
