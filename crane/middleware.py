@@ -313,8 +313,9 @@ class VersionedAPIMiddleware:
         if resolved_version != latest:
             self._rewrite_path(request, resolved_version, latest, api, ctx)
 
-        # Find operation metadata at the requested version
-        operation = self._find_operation(request, resolved_version, api, ctx)
+        # Find operation metadata at the latest version (path is in latest format
+        # after rewriting, and unchanged paths match at any version)
+        operation = self._find_operation(request, latest, api, ctx)
 
         # Transform request if needed (upgrade from old version to current)
         if operation and resolved_version != latest:
@@ -374,8 +375,9 @@ class VersionedAPIMiddleware:
         if resolved_version != latest:
             self._rewrite_path(request, resolved_version, latest, api, ctx)
 
-        # Find operation metadata at the requested version
-        operation = self._find_operation(request, resolved_version, api, ctx)
+        # Find operation metadata at the latest version (path is in latest format
+        # after rewriting, and unchanged paths match at any version)
+        operation = self._find_operation(request, latest, api, ctx)
 
         # Transform request if needed (upgrade from old version to current)
         if operation and resolved_version != latest:

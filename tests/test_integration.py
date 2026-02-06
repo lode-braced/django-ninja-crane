@@ -697,6 +697,118 @@ class TestMiddlewareIntegration:
             type(versioned_api).migrations_module = original_migrations_module
             VersionedNinjaAPI.clear_registry()
 
+    def test_middleware_path_rewrite_with_schema_transformation(self):
+        """After path rewrite, operation lookup uses latest version so transformations apply.
+
+        Regression test for https://github.com/lode-braced/django-ninja-crane/issues/4:
+        path rewrites put the request path in the latest format, but _find_operation
+        was looking up the old version's API state where the old path no longer matches.
+        """
+        import json
+
+        from django.http import JsonResponse
+        from django.test import RequestFactory
+
+        from crane.api_version import create_api_version
+        from crane.data_migrations import DataMigrationSet, PathRewrite, SchemaDowngrade
+        from crane.delta import create_delta
+        from crane.middleware import VersionedAPIMiddleware
+        from crane.versioned_api import VersionedNinjaAPI
+
+        VersionedNinjaAPI.clear_registry()
+
+        # v1: /products/{product_id} returning ProductOutV1
+        class ProductOutV1(Schema):
+            name: str
+
+        api_v1 = NinjaAPI()
+
+        @api_v1.get("/products/{product_id}", response=ProductOutV1)
+        def get_product_v1(request, product_id: int):
+            return {"name": "Widget"}
+
+        # v2: /items/{product_id} returning ProductOutV2 (renamed path + new field)
+        class ProductOutV2(Schema):
+            name: str
+            sku: str = "DEFAULT"
+
+        api_v2 = NinjaAPI()
+
+        @api_v2.get("/items/{product_id}", response=ProductOutV2)
+        def get_product_v2(request, product_id: int):
+            return {"name": "Widget", "sku": "W-001"}
+
+        v1_state = create_api_version(api_v1)
+        v2_state = create_api_version(api_v2)
+        empty = ApiVersion(path_operations={}, schema_definitions={})
+
+        def downgrade_product(data: dict) -> dict:
+            data.pop("sku", None)
+            return data
+
+        migrations = [
+            LoadedMigration(
+                sequence=1,
+                slug="initial",
+                file_path=Path("m_0001_initial.py"),
+                dependencies=[],
+                from_version=None,
+                to_version="v1",
+                delta=create_delta(empty, v1_state),
+                data_migrations=None,
+            ),
+            LoadedMigration(
+                sequence=2,
+                slug="rename_and_add",
+                file_path=Path("m_0002_rename_and_add.py"),
+                dependencies=[],
+                from_version="v1",
+                to_version="v2",
+                delta=create_delta(v1_state, v2_state),
+                data_migrations=DataMigrationSet(
+                    schema_downgrades=[
+                        SchemaDowngrade("#/components/schemas/ProductOutV2", downgrade_product),
+                    ],
+                    path_rewrites=[
+                        PathRewrite(
+                            old_path="/products/{product_id}",
+                            new_path="/items/{product_id}",
+                        ),
+                    ],
+                ),
+            ),
+        ]
+
+        try:
+            versioned_api = VersionedNinjaAPI(
+                api_label="path_rewrite_test",
+                app_label="mw",
+                url_prefix="/api/",
+            )
+
+            def mock_get_response(request):
+                return JsonResponse(
+                    {"name": "Widget", "sku": "W-001"},
+                    content_type="application/json",
+                )
+
+            middleware = VersionedAPIMiddleware(mock_get_response)
+            ctx = middleware._get_api_context(versioned_api)
+            ctx._migrations = migrations
+
+            factory = RequestFactory()
+            # Client requests v1 using the old /products/ path
+            request = factory.get("/api/products/42", HTTP_X_API_VERSION="v1")
+            response = middleware(request)
+
+            assert response.status_code == 200
+            body = json.loads(response.content)
+            # The "sku" field should be stripped by the schema downgrade
+            assert body == {"name": "Widget"}
+
+        finally:
+            VersionedNinjaAPI.clear_registry()
+
 
 # =============================================================================
 # High-Level Integration Tests: Full API Definition → Delta → Transformation
