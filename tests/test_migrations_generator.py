@@ -370,6 +370,41 @@ class TestRenderMigrationFile:
         # Should not raise SyntaxError
         compile(content, "<string>", "exec")
 
+    def test_renders_delta_with_regex_backslashes(self):
+        """Schemas with regex patterns (e.g. Decimal fields) must survive
+        the Python-string-inside-JSON round-trip without corrupting backslashes."""
+        from crane.delta import SchemaDefinitionAdded
+
+        decimal_pattern = r"^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$"
+        delta = VersionDelta(
+            actions=[
+                SchemaDefinitionAdded(
+                    schema_ref="#/components/schemas/PriceOut",
+                    new_schema={
+                        "properties": {
+                            "amount": {
+                                "type": "string",
+                                "pattern": decimal_pattern,
+                            }
+                        }
+                    },
+                )
+            ]
+        )
+
+        content = render_migration_file([], None, "v1", "Add price schema", delta)
+
+        # Must be valid Python
+        compile(content, "<string>", "exec")
+
+        # Execute the rendered code and verify the delta round-trips correctly
+        namespace: dict = {}
+        exec(compile(content, "<string>", "exec"), namespace)
+        loaded_delta = namespace["delta"]
+        action = loaded_delta.actions[0]
+        loaded_pattern = action.new_schema["properties"]["amount"]["pattern"]
+        assert loaded_pattern == decimal_pattern
+
 
 # === Change Detection Tests ===
 

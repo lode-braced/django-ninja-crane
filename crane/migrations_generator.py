@@ -668,7 +668,7 @@ def render_migration_file(
     data_migrations_code: str | None = None,
 ) -> str:
     """Generate Python source code for migration file."""
-    delta_json = delta.model_dump_json(indent=4)
+    delta_json = delta.model_dump_json(indent=4).replace("\\", "\\\\")
 
     from_desc = from_version or "empty"
     deps_repr = repr(dependencies)
