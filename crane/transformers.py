@@ -37,7 +37,7 @@ async def _call_transformer(
     if asyncio.iscoroutinefunction(transformer):
         return await transformer(*args)
     else:
-        return sync_to_async(transformer)(*args)
+        return await sync_to_async(transformer)(*args)
 
 
 def _extract_refs_from_schema(schema: AnyJson) -> list[str]:
