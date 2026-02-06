@@ -207,17 +207,14 @@ def upgrade_search_users(body: dict, params: dict) -> tuple[dict, dict]:
 
     return body, params
 
-def downgrade_search_users(body: dict, params: dict) -> tuple[dict, dict]:
-    """v2 → v1: Flatten filter params."""
-    if "filters" in params:
-        filters_str = params.pop("filters")
-        if isinstance(filters_str, list):
-            filters_str = filters_str[0]
-        filters = json.loads(filters_str)
-        for key, value in filters.items():
-            params[key] = [value]
-
-    return body, params
+def downgrade_search_users(data: dict, status_code: int) -> dict:
+    """v2 → v1: Flatten search results for v1 clients."""
+    # v2 returns grouped results, v1 expected flat list
+    if "groups" in data:
+        data["results"] = [
+            item for group in data.pop("groups") for item in group["items"]
+        ]
+    return data
 ```
 
 ### Status Code Dependent Response

@@ -29,9 +29,7 @@ def get_person(request, person_id: int):
 ### Generate the Migration
 
 ```bash
-python manage.py makeapimigrations \
-    --label default \
-    --app myapp \
+python manage.py makeapimigrations myapp.default \
     --name "Rename persons to people"
 ```
 

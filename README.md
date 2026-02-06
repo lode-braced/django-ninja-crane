@@ -64,7 +64,7 @@ MIDDLEWARE = [
 Create the first migration to capture your current API as version 1:
 
 ```bash
-python manage.py makeapimigrations myapp --name "initial"
+python manage.py makeapimigrations myapp.default --name "initial"
 ```
 
 This creates `myapp/api_migrations/default/m_0001_initial.py` which records your API's starting state.
@@ -86,7 +86,7 @@ class PersonOut(Schema):
 Generate a migration that captures the difference between your saved state and the current API:
 
 ```bash
-python manage.py makeapimigrations myapp --name "add_phone_field"
+python manage.py makeapimigrations myapp.default --name "add_phone_field"
 ```
 
 This generates `myapp/api_migrations/default/m_0002_add_phone_field.py` containing:
@@ -148,11 +148,11 @@ uv run python manage.py runserver
 
 ## Current functionality
 
-The Current functionality covers most common api migration changes:
+The current functionality covers most common API migration changes:
 
 * adding/removing new schemas
 * modifying schema contents
-* modifying operation input pramaters
+* modifying operation input parameters
 
 ## Limitations
 

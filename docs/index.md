@@ -17,7 +17,7 @@ Traditionally, you have a few (usually painful) options at this point:
 1. Run multiple versions of your application, putting the "old" version in a deprecation track.
 1. Make multiple NinjaAPI and/or router instances for each version, resulting in multiple views to maintain.
 
-## The Solution: Api migrations!
+## The Solution: API migrations!
 
 Stripe already has a [great solution](https://stripe.com/blog/api-versioning) to this problem:
 
@@ -78,7 +78,7 @@ V1 --> Client : response
 
 ## Status
 
-django-ninja-crane is at early stages. This means there is a core, useable package available
+django-ninja-crane is at early stages. This means there is a core, usable package available
 
 - API state extraction and delta detection
 - Migration file generation
@@ -86,7 +86,7 @@ django-ninja-crane is at early stages. This means there is a core, useable packa
 - Django middleware integration
 - Versioned OpenAPI schema generation
 
-The public "API" (migration file syntax, middleware extension points, ninjaapi wrappng) _should_ remain stable,
+The public "API" (migration file syntax, middleware extension points, ninjaapi wrapping) _should_ remain stable,
 but internals like _how_ migration files are generated are still subject to change as the project evolves in supported
 features.
 

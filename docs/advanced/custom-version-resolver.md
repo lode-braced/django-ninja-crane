@@ -108,7 +108,7 @@ class CookieVersionMiddleware(VersionedAPIMiddleware):
 
 ### User-Based Versioning
 
-Different users on different versions (assuming your user model has a `api_version` attribute.
+Different users on different versions (assuming your user model has an `api_version` attribute).
 
 ```python
 class UserVersionMiddleware(VersionedAPIMiddleware):

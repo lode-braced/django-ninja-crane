@@ -47,6 +47,7 @@ jobs:
           enable-cache: 'auto'
       - name: Setup plantuml
         run: |
+          sudo apt-get update
           sudo apt-get -y install openjdk-17-jre-headless graphviz
           curl -L https://github.com/plantuml/plantuml/releases/download/v1.2025.2/plantuml-1.2025.2.jar -o /usr/local/bin/plantuml.jar
           echo '#!/bin/bash' > /usr/local/bin/plantuml

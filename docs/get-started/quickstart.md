@@ -1,7 +1,7 @@
 # Quickstart
 
 This guide walks you through setting up API versioning in an existing Django Ninja project.
-It does this by example, showing how to install crane, and create migrations in a fictional "persons" api.
+It does this by example, showing how to install crane, and create migrations in a fictional "persons" API.
 By the end, you'll have a versioned API that serves different schema versions to different clients.
 
 ## Prerequisites
@@ -54,8 +54,8 @@ urlpatterns = [
 ]
 ```
 
-The `api_label` identifies this API within your app (you might have multiple APIs). 
-If not sure, you can just fill in`default`.
+The `api_label` identifies this API within your app (you might have multiple APIs).
+If not sure, you can just fill in `default`.
 The `app_label` is your Django app name—if omitted, it's auto-detected.
 
 ## Create Your First Migration
@@ -63,7 +63,7 @@ The `app_label` is your Django app name—if omitted, it's auto-detected.
 With your API defined, create the initial migration to capture the current schema:
 
 ```bash
-python manage.py makeapimigrations --label default --app myapp --name "Initial API"
+python manage.py makeapimigrations myapp.default --name "Initial API"
 ```
 
 This creates a migration file at `myapp/api_migrations/default/m_0001_initial_api.py` capturing your current API state
@@ -87,7 +87,7 @@ def get_person(request, person_id: int) -> PersonOut:
     return PersonOut(name=person.name, email=person.email)
 ```
 
-With ninja crane, you can begin by applying the change to your schema code:
+With django-ninja-crane, you can begin by applying the change to your schema code:
 
 ```python
 # Before
@@ -104,10 +104,10 @@ class PersonOut(Schema):
 
 ## Generate a Migration
 
-After this, let Detect and record the change:
+After this, let Crane detect and record the change:
 
 ```bash
-python manage.py makeapimigrations --label default --app myapp --name "Change email to emails list"
+python manage.py makeapimigrations myapp.default --name "Change email to emails list"
 ```
 
 This creates `m_0002_change_email_to_emails_list.py` with:
